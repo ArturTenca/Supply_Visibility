@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPPLY VISIBILITY - Gestão</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --dasa-blue: #020381;
+            --dasa-light: #03049f;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--dasa-blue) 0%, var(--dasa-light) 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+        }
+        
+        .main-container {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        
+        .data-section {
+            margin-bottom: 40px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .section-title {
+            color: var(--dasa-blue);
+            border-bottom: 3px solid var(--dasa-blue);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .btn-dasa {
+            background: var(--dasa-blue);
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-dasa:hover {
+            background: var(--dasa-light);
+            transform: translateY(-2px);
+            color: white;
+        }
+        
+        .table th {
+            background: var(--dasa-blue);
+            color: white;
+            border: none;
+        }
+        
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+        }
+        
+        .form-control:focus {
+            border-color: var(--dasa-blue);
+            box-shadow: 0 0 0 0.2rem rgba(2, 3, 129, 0.25);
+        }
+        
+        .alert-fixed {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+            min-width: 300px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .stock-alert {
+            background: linear-gradient(45deg, #dc3545, #c82333);
+            color: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+        }
+        
+        .stock-status-critical {
+            background-color: #f8d7da !important;
+            border-color: #f5c6cb !important;
+        }
+        
+        .stock-status-low {
+            background-color: #fff3cd !important;
+            border-color: #ffeaa7 !important;
+        }
+        
+        .stock-status-ok {
+            background-color: #d1e7dd !important;
+            border-color: #badccf !important;
+        }
+        
+        .kit-item .card-body {
+            padding: 1rem;
+        }
+        
+        .kit-item h6 {
+            color: var(--dasa-blue);
+            margin-bottom: 0.5rem;
+        }
+        
+        .kit-item ul {
+            margin-bottom: 1rem;
+            padding-left: 1rem;
+        }
+        
+        .kit-item .badge {
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white" href="index.html">
+                <img src="favicon.png" alt="Logo" width="24" height="24" class="me-2" style="vertical-align: middle;">
+                <span style="font-family: 'Gudea', sans-serif;"><strong>SUPPLY</strong> VISIBILITY</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="dashboard.html" class="nav-link text-white">
+                    <i class="fas fa-chart-line me-1"></i>
+                    Dashboard
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="main-container">
+            <h2 class="text-center mb-4">
+                <i class="fas fa-warehouse me-2"></i>
+                Gestão de Estoque SUPPLY VISIBILITY
+            </h2>
+            
+            <!-- Alerta de Item em Falta no Topo -->
+            <div class="stock-alert alert alert-danger" id="stockAlert" style="display: none;">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle fa-2x me-3"></i>
+                    <div>
+                        <h5 class="mb-1">⚠️ ATENÇÃO: Item em Falta!</h5>
+                        <p class="mb-0" id="stockAlertMessage">Alguns materiais estão com estoque baixo.</p>
+                    </div>
+                    </div>
+                </div>
+            
+            <!-- Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-boxes me-2"></i>Total Materiais</h6>
+                    </div>
+                    <div class="card-body text-center">
+                            <h3 class="text-primary" id="totalMateriais">0</h3>
+                        <small class="text-muted">Itens cadastrados</small>
+                    </div>
+                </div>
+                </div>
+                <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Crítico</h6>
+                    </div>
+                    <div class="card-body text-center">
+                            <h3 class="text-danger" id="totalCritico">0</h3>
+                            <small class="text-muted">Estoque crítico</small>
+                    </div>
+                </div>
+                </div>
+                <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-exclamation-circle me-2"></i>Baixo</h6>
+                    </div>
+                    <div class="card-body text-center">
+                            <h3 class="text-warning" id="totalBaixo">0</h3>
+                            <small class="text-muted">Estoque baixo</small>
+                    </div>
+                </div>
+                </div>
+                <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-check-circle me-2"></i>Normal</h6>
+                    </div>
+                    <div class="card-body text-center">
+                            <h3 class="text-success" id="totalNormal">0</h3>
+                            <small class="text-muted">Estoque normal</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Visualização de Estoque -->
+            <div class="data-section">
+                <h4 class="section-title">
+                    <i class="fas fa-eye me-2"></i>
+                    Visualização do Estoque
+                </h4>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Buscar por material..." id="searchMaterial">
+                            <button class="btn btn-outline-primary" type="button" onclick="filtrarEstoque()">
+                                <i class="fas fa-search"></i>
+                </button>
+                </div>
+            </div>
+                    <div class="col-md-6">
+                        <select class="form-select" id="filterStatus" onchange="filtrarEstoque()">
+                            <option value="">Todos os status</option>
+                            <option value="critical">Crítico</option>
+                            <option value="low">Baixo</option>
+                            <option value="ok">Normal</option>
+                        </select>
+                </div>
+            </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Descrição</th>
+                                <th>Quantidade Atual</th>
+                                <th>Mínimo Crítico</th>
+                                <th>Quantidade Ideal</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="estoqueTable">
+                            <!-- Dados serão inseridos aqui -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Kits Automatizados -->
+            <div class="data-section">
+                <h4 class="section-title">
+                    <i class="fas fa-box me-2"></i>
+                    Kits Automatizados
+                </h4>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card kit-item">
+                            <div class="card-body">
+                                <h6><i class="fas fa-medkit me-2"></i>Kit Atendimento Enfermaria</h6>
+                                <p class="mb-1 text-muted">Materiais incluídos:</p>
+                                <ul class="small">
+                                    <li>1x Seringa 10ml</li>
+                                    <li>1x Luva Cirúrgica</li>
+                                    <li>1x Algodão</li>
+                                </ul>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-success" id="kitEnfermariaStatus">Disponível</span>
+                                    <button class="btn btn-sm btn-primary" onclick="retirarKit('enfermaria')">
+                                        <i class="fas fa-minus me-1"></i>Retirar
+                </button>
+                </div>
+            </div>
+                </div>
+            </div>
+                    <div class="col-md-4">
+                        <div class="card kit-item">
+                            <div class="card-body">
+                            <h6><i class="fas fa-syringe me-2"></i>Kit Coleta Sangue</h6>
+                                <p class="mb-1 text-muted">Materiais incluídos:</p>
+                                <ul class="small">
+                                    <li>1x Seringa 20ml</li>
+                                    <li>1x Luva Cirúrgica</li>
+                                    <li>1x Algodão</li>
+                                    <li>1x Tubo Vacutainer</li>
+                                </ul>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-warning" id="kitColetaStatus">Estoque Limitado</span>
+                                    <button class="btn btn-sm btn-primary" onclick="retirarKit('coleta')">
+                                        <i class="fas fa-minus me-1"></i>Retirar
+                </button>
+                </div>
+            </div>
+        </div>
+    </div>
+                    <div class="col-md-4">
+                        <div class="card kit-item">
+                            <div class="card-body">
+                                <h6><i class="fas fa-first-aid me-2"></i>Kit Primeiros Socorros</h6>
+                                <p class="mb-1 text-muted">Materiais incluídos:</p>
+                                <ul class="small">
+                                    <li>2x Algodão</li>
+                                    <li>1x Luva Cirúrgica</li>
+                                    <li>1x Gaze</li>
+                                    <li>1x Atadura</li>
+                                </ul>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-danger" id="kitPrimeirosStatus">Indisponível</span>
+                                    <button class="btn btn-sm btn-secondary" disabled>
+                                        <i class="fas fa-times me-1"></i>Sem Estoque
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+
+            <!-- Retirar Itens Individuais -->
+            <div class="data-section">
+                <h4 class="section-title">
+                    <i class="fas fa-minus-circle me-2"></i>
+                    Retirar Itens do Estoque
+                </h4>
+                        <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">Selecionar Material</label>
+                        <select class="form-select" id="materialParaRetirar">
+                            <option value="">Escolha um material...</option>
+                                </select>
+                            </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Quantidade</label>
+                        <input type="number" class="form-control" id="quantidadeRetirar" min="1" value="1">
+                            </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-warning w-100" onclick="retirarItemEstoque()">
+                            <i class="fas fa-shopping-cart me-1"></i>Retirar
+                    </button>
+                </div>
+            </div>
+                <small class="text-muted mt-2 d-block">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Esta função permite retirar qualquer item individual do estoque
+                </small>
+    </div>
+
+            <!-- Solicitar Reabastecimento -->
+            <div class="data-section">
+                <h4 class="section-title">
+                    <i class="fas fa-shopping-cart me-2"></i>
+                    Solicitar Reabastecimento
+                </h4>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <button class="btn-dasa" onclick="abrirModalPedido()">
+                            <i class="fas fa-plus me-2"></i>Novo Pedido de Reabastecimento
+                    </button>
+        </div>
+    </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Quantidade Solicitada</th>
+                                <th>Data Pedido</th>
+                                <th>Status</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pedidosTable">
+                            <!-- Dados serão inseridos aqui -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Novo Pedido -->
+    <div class="modal fade" id="modalPedido" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-shopping-cart me-2"></i>
+                        Novo Pedido de Reabastecimento
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formPedido">
+                        <div class="mb-3">
+                            <label class="form-label">Material</label>
+                            <select class="form-select" id="pedidoMaterial" required>
+                                <option value="">Selecione um material...</option>
+                                </select>
+                            </div>
+                        <div class="mb-3">
+                            <label class="form-label">Quantidade Solicitada</label>
+                            <input type="number" class="form-control" id="pedidoQuantidade" min="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Observações</label>
+                            <textarea class="form-control" id="pedidoObservacoes" rows="3" placeholder="Motivo da solicitação..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn-dasa" onclick="salvarPedido()">Solicitar Pedido</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Funções de persistência de dados
+        function salvarDadosEstoque() {
+            localStorage.setItem('supplyVisibilityEstoque', JSON.stringify(estoqueData));
+        }
+        
+        function carregarDadosEstoque() {
+            const dadosSalvos = localStorage.getItem('supplyVisibilityEstoque');
+            if (dadosSalvos) {
+                return JSON.parse(dadosSalvos);
+            }
+            return null;
+        }
+        
+        // Dados iniciais do estoque DASA
+        const dadosIniciais = {
+            materiais: [
+                {
+                    id: 1,
+                    nome: 'Seringa 10ml',
+                    descricao: 'Seringa descartável estéril 10ml',
+                    quantidadeAtual: 150,
+                    quantidadeMinima: 20,
+                    quantidadeIdeal: 50,
+                    categoria: 'Instrumentos',
+                    preco: 2.50
+                },
+                {
+                    id: 2,
+                    nome: 'Seringa 20ml',
+                    descricao: 'Seringa descartável estéril 20ml',
+                    quantidadeAtual: 120,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 40,
+                    categoria: 'Instrumentos',
+                    preco: 3.20
+                },
+                {
+                    id: 3,
+                    nome: 'Luva Cirúrgica',
+                    descricao: 'Luvas cirúrgicas descartáveis esterilizadas',
+                    quantidadeAtual: 5,
+                    quantidadeMinima: 25,
+                    quantidadeIdeal: 80,
+                    categoria: 'Proteção',
+                    preco: 0.85
+                },
+                {
+                    id: 4,
+                    nome: 'Algodão',
+                    descricao: 'Algodão hidrófilo esterilizado em pacotes',
+                    quantidadeAtual: 8,
+                    quantidadeMinima: 10,
+                    quantidadeIdeal: 30,
+                    categoria: 'Consumíveis',
+                    preco: 1.20
+                },
+                {
+                    id: 5,
+                    nome: 'Gaze',
+                    descricao: 'Gaze não aderente esterilizada',
+                    quantidadeAtual: 35,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 40,
+                    categoria: 'Consumíveis',
+                    preco: 1.80
+                },
+                {
+                    id: 6,
+                    nome: 'Tubo Vacutainer',
+                    descricao: 'Tubo a vácuo para coleta de sangue',
+                    quantidadeAtual: 28,
+                    quantidadeMinima: 20,
+                    quantidadeIdeal: 50,
+                    categoria: 'Instrumentos',
+                    preco: 4.50
+                },
+                {
+                    id: 7,
+                    nome: 'Atadura',
+                    descricao: 'Atadura elástica não aderente',
+                    quantidadeAtual: 180,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 30,
+                    categoria: 'Consumíveis',
+                    preco: 2.10
+                },
+                {
+                    id: 8,
+                    nome: 'Álcool 70%',
+                    descricao: 'Solução de álcool 70% para antissepsia',
+                    quantidadeAtual: 200,
+                    quantidadeMinima: 5,
+                    quantidadeIdeal: 15,
+                    categoria: 'Antissépticos',
+                    preco: 3.40
+                }
+            ],
+            kits: [
+                {
+                    id: 1,
+                    nome: 'Kit Atendimento Enfermaria',
+                    materiais: [
+                        { nome: 'Seringa 10ml', qtd: 1 },
+                        { nome: 'Luva Cirúrgica', qtd: 1 },
+                        { nome: 'Algodão', qtd: 1 }
+                    ],
+                    descricao: 'Kit completo para atendimentos na enfermaria'
+                },
+                {
+                    id: 2,
+                    nome: 'Kit Coleta Sangue',
+                    materiais: [
+                        { nome: 'Seringa 20ml', qtd: 1 },
+                        { nome: 'Luva Cirúrgica', qtd: 1 },
+                        { nome: 'Algodão', qtd: 1 },
+                        { nome: 'Tubo Vacutainer', qtd: 1 }
+                    ],
+                    descricao: 'Kit específico para coletas de sangue'
+                },
+                {
+                    id: 3,
+                    nome: 'Kit Primeiros Socorros',
+                    materiais: [
+                        { nome: 'Algodão', qtd: 2 },
+                        { nome: 'Luva Cirúrgica', qtd: 1 },
+                        { nome: 'Gaze', qtd: 1 },
+                        { nome: 'Atadura', qtd: 1 }
+                    ],
+                    descricao: 'Kit básico para primeiros socorros'
+                }
+            ],
+            pedidos: []
+        };
+
+        // Limpar localStorage e usar dados iniciais sempre
+        localStorage.removeItem('supplyVisibilityEstoque');
+        let estoqueData = dadosIniciais;
+        salvarDadosEstoque();
+
+        let estoque = estoqueData.materiais;
+
+        // Determinar status do estoque
+        function getStatusEstoque(item) {
+            if (item.quantidadeAtual <= item.quantidadeMinima) {
+                return 'critical';
+            } else if (item.quantidadeAtual < item.quantidadeIdeal) {
+                return 'low';
+            } else {
+                return 'ok';
+            }
+        }
+
+        // Renderizar tabela de estoque
+        function renderizarEstoque(filtro = {}) {
+            const tbody = document.getElementById('estoqueTable');
+            const filteredEstoque = estoque.filter(item => {
+                const textoSearch = filtro.texto ? item.nome.toLowerCase().includes(filtro.texto.toLowerCase()) : true;
+                const statusSearch = filtro.status ? getStatusEstoque(item) === filtro.status : true;
+                return textoSearch && statusSearch;
+            });
+
+            tbody.innerHTML = filteredEstoque.map(item => {
+                const status = getStatusEstoque(item);
+                const statusClass = `stock-status-${status}`;
+                const statusIcon = status === 'critical' ? 'exclamation-triangle text-danger' : 
+                                  status === 'low' ? 'exclamation-circle text-warning' : 'check-circle text-success';
+                const statusText = status === 'critical' ? 'Crítico' : 
+                                 status === 'low' ? 'Baixo' : 'Normal';
+
+                return `
+                    <tr class="${statusClass}">
+                        <td><strong>${item.nome}</strong></td>
+                        <td>${item.descricao}</td>
+                        <td><span class="fw-bold">${item.quantidadeAtual}</span></td>
+                        <td>${item.quantidadeMinima}</td>
+                        <td>${item.quantidadeIdeal}</td>
+                        <td><i class="fas fa-${statusIcon}"></i> ${statusText}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="retirarKitIndividual('${item.nome}')">
+                                <i class="fas fa-minus me-1"></i>Retirar
+                        </button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        // Atualizar estatísticas
+        function atualizarStats() {
+            document.getElementById('totalMateriais').textContent = estoque.length;
+            document.getElementById('totalCritico').textContent = estoque.filter(item => getStatusEstoque(item) === 'critical').length;
+            document.getElementById('totalBaixo').textContent = estoque.filter(item => getStatusEstoque(item) === 'low').length;
+            document.getElementById('totalNormal').textContent = estoque.filter(item => getStatusEstoque(item) === 'ok').length;
+        }
+
+        // Verificar alertas de estoque
+        function verificarAlertasEstoque() {
+            const alertas = estoque.filter(item => getStatusEstoque(item) === 'critical');
+            
+            if (alertas.length > 0) {
+                const stockAlert = document.getElementById('stockAlert');
+                const stockAlertMessage = document.getElementById('stockAlertMessage');
+                
+                const itensFaltando = alertas.map(a => `${a.nome} (${a.quantidadeAtual}/${a.quantidadeMinima})`).join(', ');
+                stockAlertMessage.textContent = `${alertas.length} item(s) em falta: ${itensFaltando}`;
+                stockAlert.style.display = 'block';
+            } else {
+                document.getElementById('stockAlert').style.display = 'none';
+            }
+        }
+
+        // Preencher selects de materiais
+        function preencherSelectsMateriais() {
+            const selectRetirar = document.getElementById('materialParaRetirar');
+            const selectPedido = document.getElementById('pedidoMaterial');
+            
+            const materiaisHTML = estoque.map(item => 
+                `<option value="${item.nome}">${item.nome} (${item.quantidadeAtual} disponíveis)</option>`
+            ).join('');
+            
+            selectRetirar.innerHTML = '<option value="">Escolha um material...</option>' + materiaisHTML;
+            selectPedido.innerHTML = '<option value="">Selecione um material...</option>' + materiaisHTML;
+        }
+
+        // Filtrar estoque
+        function filtrarEstoque() {
+            const texto = document.getElementById('searchMaterial').value;
+            const status = document.getElementById('filterStatus').value;
+            
+            renderizarEstoque({ texto, status });
+        }
+
+        // Retirar item individual do estoque
+        function retirarItemEstoque() {
+            const materialNome = document.getElementById('materialParaRetirar').value;
+            const quantidade = parseInt(document.getElementById('quantidadeRetirar').value);
+            
+            if (!materialNome || !quantidade) {
+                mostrarAlerta('Selecione um material e informe a quantidade!', 'danger');
+                return;
+            }
+            
+            const item = estoque.find(m => m.nome === materialNome);
+            if (!item) {
+                mostrarAlerta('Material não encontrado!', 'danger');
+                return;
+            }
+            
+            if (item.quantidadeAtual < quantidade) {
+                mostrarAlerta(`Quantidade insuficiente! Disponível: ${item.quantidadeAtual}`, 'warning');
+                return;
+            }
+            
+            item.quantidadeAtual -= quantidade;
+            
+            mostrarAlerta(`${quantidade} ${materialNome} retirados do estoque!`, 'success');
+            
+            salvarDadosEstoque();
+            renderizarEstoque();
+            atualizarStats();
+            verificarAlertasEstoque();
+            preencherSelectsMateriais();
+            
+            // Limpar formulário
+            document.getElementById('materialParaRetirar').value = '';
+            document.getElementById('quantidadeRetirar').value = '1';
+        }
+
+        // Verificar disponibilidade dos kits
+        function verificarDisponibilidadeKits() {
+            // Kit Enfermaria
+            const kitEnfermaria = ['Seringa 10ml', 'Luva Cirúrgica', 'Algodão'];
+            const enfermariaDisponível = kitEnfermaria.every(material => {
+                const item = estoque.find(m => m.nome === material);
+                return item && item.quantidadeAtual >= 1;
+            });
+            
+            const statusEnfermaria = document.getElementById('kitEnfermariaStatus');
+            const btnEnfermaria = statusEnfermaria.parentElement.querySelector('button');
+            if (enfermariaDisponível) {
+                statusEnfermaria.className = 'badge bg-success';
+                statusEnfermaria.textContent = 'Disponível';
+                btnEnfermaria.disabled = false;
+                btnEnfermaria.className = 'btn btn-sm btn-primary';
+            } else {
+                statusEnfermaria.className = 'badge bg-danger';
+                statusEnfermaria.textContent = 'Indisponível';
+                btnEnfermaria.disabled = true;
+                btnEnfermaria.className = 'btn btn-sm btn-secondary';
+            }
+
+            // Kit Coleta
+            const kitColeta = ['Seringa 20ml', 'Luva Cirúrgica', 'Algodão', 'Tubo Vacutainer'];
+            const coletaDisponível = kitColeta.every(material => {
+                const item = estoque.find(m => m.nome === material);
+                return item && item.quantidadeAtual >= 1;
+            });
+            
+            const statusColeta = document.getElementById('kitColetaStatus');
+            const btnColeta = statusColeta.parentElement.querySelector('button');
+            if (coletaDisponível) {
+                statusColeta.className = 'badge bg-success';
+                statusColeta.textContent = 'Disponível';
+                btnColeta.disabled = false;
+                btnColeta.className = 'btn btn-sm btn-primary';
+            } else {
+                statusColeta.className = 'badge bg-warning';
+                statusColeta.textContent = 'Estoque Limitado';
+                btnColeta.disabled = true;
+                btnColeta.className = 'btn btn-sm btn-secondary';
+            }
+
+            // Kit Primeiros Socorros
+            const kitPrimeiros = ['Algodão', 'Luva Cirúrgica', 'Gaze', 'Atadura'];
+            const primeirosDisponível = kitPrimeiros.every(material => {
+                const item = estoque.find(m => m.nome === material);
+                const quantidadeNecessaria = material === 'Algodão' ? 2 : 1;
+                return item && item.quantidadeAtual >= quantidadeNecessaria;
+            });
+            
+            const statusPrimeiros = document.getElementById('kitPrimeirosStatus');
+            const btnPrimeiros = statusPrimeiros.parentElement.querySelector('button');
+            if (primeirosDisponível) {
+                statusPrimeiros.className = 'badge bg-success';
+                statusPrimeiros.textContent = 'Disponível';
+                btnPrimeiros.disabled = false;
+                btnPrimeiros.className = 'btn btn-sm btn-primary';
+            } else {
+                statusPrimeiros.className = 'badge bg-danger';
+                statusPrimeiros.textContent = 'Indisponível';
+                btnPrimeiros.disabled = true;
+                btnPrimeiros.className = 'btn btn-sm btn-secondary';
+            }
+        }
+
+        // Retirar kit automatizado
+        function retirarKit(tipoKit) {
+            const kits = {
+                'enfermaria': [
+                    { nome: 'Seringa 10ml', quantidade: 1 },
+                    { nome: 'Luva Cirúrgica', quantidade: 1 },
+                    { nome: 'Algodão', quantidade: 1 }
+                ],
+                'coleta': [
+                    { nome: 'Seringa 20ml', quantidade: 1 },
+                    { nome: 'Luva Cirúrgica', quantidade: 1 },
+                    { nome: 'Algodão', quantidade: 1 },
+                    { nome: 'Tubo Vacutainer', quantidade: 1 }
+                ],
+                'primeiros': [
+                    { nome: 'Algodão', quantidade: 2 },
+                    { nome: 'Luva Cirúrgica', quantidade: 1 },
+                    { nome: 'Gaze', quantidade: 1 },
+                    { nome: 'Atadura', quantidade: 1 }
+                ]
+            };
+            
+            if (!kits[tipoKit]) {
+                mostrarAlerta('Kit não encontrado!', 'danger');
+                return;
+            }
+            
+            const materiaisKit = kits[tipoKit];
+            let todosDisponiveis = true;
+            let materialIndisponivel = '';
+            
+            // Verificar se todos os materiais estão disponíveis
+            for (const itemKit of materiaisKit) {
+                const material = estoque.find(m => m.nome === itemKit.nome);
+                if (!material || material.quantidadeAtual < itemKit.quantidade) {
+                    todosDisponiveis = false;
+                    materialIndisponivel = itemKit.nome;
+                    break;
+                }
+            }
+            
+            if (!todosDisponiveis) {
+                mostrarAlerta(`${materialIndisponivel} não disponível em estoque suficiente para este kit!`, 'danger');
+                verificarDisponibilidadeKits();
+                return;
+            }
+            
+            // Se chegou até aqui, pode retirar o kit
+            let descricaoKit = '';
+            switch(tipoKit) {
+                case 'enfermaria': descricaoKit = 'Kit Atendimento Enfermaria'; break;
+                case 'coleta': descricaoKit = 'Kit Coleta Sangue'; break;
+                case 'primeiros': descricaoKit = 'Kit Primeiros Socorros'; break;
+            }
+            
+            for (const itemKit of materiaisKit) {
+                const material = estoque.find(m => m.nome === itemKit.nome);
+                material.quantidadeAtual -= itemKit.quantidade;
+            }
+            
+            mostrarAlerta(`${descricaoKit} retirado com sucesso!`, 'success');
+            
+            // Salvar dados e atualizar interface
+            salvarDadosEstoque();
+            renderizarEstoque();
+                atualizarStats();
+            verificarAlertasEstoque();
+            preencherSelectsMateriais();
+            verificarDisponibilidadeKits();
+        }
+
+        // Função para retirar kit individual (melhorada)
+        function retirarKitIndividual(materialNome) {
+            const quantidade = prompt(`Quantas unidades de ${materialNome} deseja retirar?`, '1');
+            if (!quantidade || quantidade <= 0) return;
+            
+            const item = estoque.find(m => m.nome === materialNome);
+            if (!item) {
+                mostrarAlerta('Material não encontrado!', 'danger');
+                return;
+            }
+            
+            if (item.quantidadeAtual < quantidade) {
+                mostrarAlerta(`Quantidade insuficiente! Disponível: ${item.quantidadeAtual}`, 'warning');
+                return;
+            }
+            
+            item.quantidadeAtual -= quantidade;
+            
+            mostrarAlerta(`${quantidade} ${materialNome} retirados do estoque!`, 'success');
+            
+            renderizarEstoque();
+            atualizarStats();
+            verificarAlertasEstoque();
+            preencherSelectsMateriais();
+        }
+
+        // Abrir modal de pedido
+        function abrirModalPedido() {
+            const modal = new bootstrap.Modal(document.getElementById('modalPedido'));
+                modal.show();
+            }
+
+        // Salvar pedido
+        function salvarPedido() {
+            const material = document.getElementById('pedidoMaterial').value;
+            const quantidade = parseInt(document.getElementById('pedidoQuantidade').value);
+            const observacoes = document.getElementById('pedidoObservacoes').value;
+            
+            if (!material || !quantidade) {
+                    mostrarAlerta('Preencha todos os campos obrigatórios!', 'danger');
+                    return;
+                }
+
+            const novoPedido = {
+                id: estoqueData.pedidos.length + 1,
+                material,
+                quantidade,
+                observacoes,
+                dataPedido: new Date().toLocaleDateString('pt-BR'),
+                status: 'Pendente'
+            };
+            
+            estoqueData.pedidos.push(novoPedido);
+            salvarDadosEstoque();
+            renderizarPedidos();
+            
+            mostrarAlerta('Pedido de reabastecimento criado com sucesso!', 'subject');
+            
+            // Limpar formulário
+            document.getElementById('pedidoMaterial').value = '';
+            document.getElementById('pedidoQuantidade').value = '';
+            document.getElementById('pedidoObservacoes').value = '';
+            
+            // Fechar modal
+            bootstrap.Modal.getInstance(document.getElementById('modalPedido')).hide();
+        }
+
+        // Renderizar tabela de pedidos
+        function renderizarPedidos() {
+            const tbody = document.getElementById('pedidosTable');
+            
+            if (estoqueData.pedidos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Nenhum pedido encontrado</td></tr>';
+                    return;
+                }
+
+            tbody.innerHTML = estoqueData.pedidos.map(pedido => `
+                <tr>
+                    <td><strong>${pedido.material}</strong></td>
+                    <td>${pedido.quantidade}</td>
+                    <td>${pedido.dataPedido}</td>
+                    <td>
+                        <span class="badge bg-warning">${pedido.status}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-success" onclick="aprovarPedido(${pedido.id})">
+                            <i class="fas fa-check me-1"></i>Aprovar
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="cancelarPedido(${pedido.id})">
+                            <i class="fas fa-times me-1"></i>Cancelar
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Aprovar pedido (adiciona ao estoque)
+        function aprovarPedido(pedidoId) {
+            const pedido = estoqueData.pedidos.find(p => p.id === pedidoId);
+            if (!pedido) return;
+            
+            const material = estoque.find(m => m.nome === pedido.material);
+            if (material) {
+                material.quantidadeAtual += pedido.quantidade;
+                pedido.status = 'Aprovado';
+                
+                mostrarAlerta(`Pedido aprovado! ${pedido.quantidade} ${pedido.material} adicionados ao estoque.`, 'subject');
+                
+                salvarDadosEstoque();
+                renderizarEstoque();
+                atualizarStats();
+                verificarAlertasEstoque();
+                renderizarPedidos();
+                preencherSelectsMateriais();
+            }
+        }
+
+        // Cancelar pedido
+        function cancelarPedido(pedidoId) {
+            estoqueData.pedidos = estoqueData.pedidos.filter(p => p.id !== pedidoId);
+            salvarDadosEstoque();
+            renderizarPedidos();
+            mostrarAlerta('Pedido cancelado!', 'warning');
+        }
+
+        // Mostrar alerta fixo
+        function mostrarAlerta(mensagem, tipo) {
+            const existingAlert = document.querySelector('.alert-fixed');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${tipo} alert-dismissible fade show alert-fixed`;
+            alertDiv.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-${tipo === 'success' ? 'check-circle' : tipo === 'danger' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                    <span>${mensagem}</span>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.classList.add('fade');
+                    setTimeout(() => {
+                        if (alertDiv.parentNode) {
+                            alertDiv.remove();
+                        }
+                    }, 300);
+                }
+            }, 5000);
+            }
+
+            // Inicialização
+            document.addEventListener('DOMContentLoaded', function() {
+            renderizarEstoque();
+            atualizarStats();
+            verificarAlertasEstoque();
+            preencherSelectsMateriais();
+            verificarDisponibilidadeKits();
+            renderizarPedidos();
+            });
+    </script>
+</body>
+</html>

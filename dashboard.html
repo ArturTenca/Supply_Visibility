@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPPLY VISIBILITY - Dashboard</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gudea:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --dasa-blue: #020381;
+            --dasa-light: #03049f;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--dasa-blue) 0%, var(--dasa-light) 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+        }
+        
+        .main-container {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            margin: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border-top: 4px solid;
+            position: relative;
+        }
+        
+        .kpi-card.primary { border-top-color: var(--dasa-blue); }
+        .kpi-card.success { border-top-color: #28a745; }
+        .kpi-card.warning { border-top-color: #ffc107; }
+        .kpi-card.danger { border-top-color: #dc3545; }
+        
+        .kpi-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .chart-controls {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .donut-chart-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-critical { background-color: #dc3545; }
+        .status-low { background-color: #ffc107; }
+        .status-ok { background-color: #28a745; }
+        
+        /* Altura fixa para gráficos */
+        #movementChart {
+            max-height: 400px !important;
+        }
+        
+        #topMaterialsChart {
+            height: 300px !important;
+        }
+        
+        #donutChart {
+            height: 300px !important;
+        }
+        
+        .chart-container .row .col-md-6 {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-container .row .col-md-6 .chart-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-container .row .col-md-6 .chart-container canvas {
+            flex: 1;
+            height: 300px !important;
+        }
+        
+        .donut-chart-container {
+            height: 300px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .donut-chart-container canvas {
+            height: 300px !important;
+            width: 300px !important;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white" href="index.html">
+                <img src="favicon.png" alt="Logo" width="24" height="24" class="me-2" style="vertical-align: middle;">
+                <span style="font-family: 'Gudea', sans-serif;"><strong>SUPPLY</strong> VISIBILITY</span>
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a href="gestao.html" class="nav-link text-white">
+                    <i class="fas fa-cogs me-1"></i>
+                    Gestão de Dados
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="main-container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">
+                    <i class="fas fa-chart-pie me-2" style="color: var(--dasa-blue);"></i>
+                    Dashboard Principal SUPPLY VISIBILITY
+            </h2>
+                <button class="btn btn-outline-primary" onclick="atualizarDadosDashboard()">
+                    <i class="fas fa-sync-alt me-2"></i>Atualizar Dados
+                </button>
+            </div>
+            
+            <!-- KPI Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="kpi-card primary">
+                        <div class="kpi-number text-primary" id="totalMateriais">8</div>
+                        <div class="text-muted">Total Materiais</div>
+                        <small class="text-info"><i class="fas fa-boxes me-1"></i> No estoque</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card danger">
+                        <div class="kpi-number text-danger" id="itensCriticos">2</div>
+                        <div class="text-muted">Estoque Crítico</div>
+                        <small class="text-danger"><i class="fas fa-exclamation-triangle me-1"></i> Necessita reposição</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card warning">
+                        <div class="kpi-number text-warning" id="itensBaixos">3</div>
+                        <div class="text-muted">Estoque Baixo</div>
+                        <small class="text-warning"><i class="fas fa-exclamation-circle me-1"></i> Atenção</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="kpi-card success">
+                        <div class="kpi-number text-success" id="itensNormais">3</div>
+                        <div class="text-muted">Estoque Normal</div>
+                        <small class="text-success"><i class="fas fa-check-circle me-1"></i> Completamente cheio</small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gráfico de Donut com Distribuição de Estoque -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="chart-container">
+                        <h5 class="mb-3">
+                            <i class="fas fa-chart-pie me-2"></i>
+                            Distribuição do Estoque por Status
+                        </h5>
+                        <div class="donut-chart-container">
+                            <canvas id="donutChart"></canvas>
+                        </div>
+                        <div class="mt-3 text-center">
+                            <span class="status-indicator status-critical"></span> Crítico
+                            <span class="status-indicator status-low me-3"></span> Baixo
+                            <span class="status-indicator status-ok"></span> Normal
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+            <div class="chart-container">
+                <h5 class="mb-3">
+                            <i class="fas fa-layer-group me-2"></i>
+                            Top 5 Materiais por Quantidade
+                </h5>
+                        <canvas id="topMaterialsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gráfico de Movimentação -->
+            <div class="chart-container">
+                <h5 class="mb-3">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Movimentação de Estoque por Material
+                </h5>
+                
+                <!-- Controles do Gráfico -->
+                <div class="chart-controls">
+                <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Selecionar Material:</label>
+                            <select class="form-select" id="materialSelect">
+                                <option value="">Selecione um material...</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Período:</label>
+                            <select class="form-select" id="periodSelect">
+                                <option value="7">Últimos 7 dias</option>
+                                <option value="30" selected>Últimos 30 dias</option>
+                                <option value="90">Últimos 90 dias</option>
+                            </select>
+                        </div>
+                    </div>
+                            </div>
+                
+                <div style="height: 400px; position: relative;">
+                    <canvas id="movementChart"></canvas>
+                                </div>
+                            </div>
+
+            <!-- Tabela de Alertas -->
+            <div class="chart-container">
+                <h5 class="mb-3">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Alertas de Estoque Crítico
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Quantidade Atual</th>
+                                <th>Mínimo Crítico</th>
+                                <th>Status</th>
+                                <th>Ação Necessária</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertasTable">
+                        </tbody>
+                    </table>
+                                </div>
+                            </div>
+
+            <!-- Relatório de Mudanças -->
+            <div class="chart-container">
+                <h5 class="mb-3">
+                    <i class="fas fa-file-alt me-2"></i>
+                    Relatório de Mudanças no Estoque
+                </h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Período do Relatório:</label>
+                        <select class="form-select" id="periodoRelatorio">
+                            <option value="7">Últimos 7 dias</option>
+                            <option value="15">Últimos 15 dias</option>
+                            <option value="30" selected>Últimos 30 dias</option>
+                            <option value="60">Últimos 60 dias</option>
+                            <option value="90">Últimos 90 dias</option>
+                        </select>
+                        </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="gerarRelatorio()">
+                            <i class="fas fa-download me-2"></i>
+                            Gerar e Baixar Relatório
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        O relatório incluirá todas as movimentações (entradas e saídas) do período selecionado
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Dados do estoque (mesmo da gestão)
+        const estoqueData = {
+            materiais: [
+                {
+                    id: 1,
+                    nome: 'Seringa 10ml',
+                    quantidadeAtual: 150,
+                    quantidadeMinima: 20,
+                    quantidadeIdeal: 50,
+                    categoria: 'Instrumentos'
+                },
+                {
+                    id: 2,
+                    nome: 'Seringa 20ml',
+                    quantidadeAtual: 120,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 40,
+                    categoria: 'Instrumentos'
+                },
+                {
+                    id: 3,
+                    nome: 'Luva Cirúrgica',
+                    quantidadeAtual: 5,
+                    quantidadeMinima: 25,
+                    quantidadeIdeal: 80,
+                    categoria: 'Proteção'
+                },
+                {
+                    id: 4,
+                    nome: 'Algodão',
+                    quantidadeAtual: 8,
+                    quantidadeMinima: 10,
+                    quantidadeIdeal: 30,
+                    categoria: 'Consumíveis'
+                },
+                {
+                    id: 5,
+                    nome: 'Gaze',
+                    quantidadeAtual: 35,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 40,
+                    categoria: 'Consumíveis'
+                },
+                {
+                    id: 6,
+                    nome: 'Tubo Vacutainer',
+                    quantidadeAtual: 28,
+                    quantidadeMinima: 20,
+                    quantidadeIdeal: 50,
+                    categoria: 'Instrumentos'
+                },
+                {
+                    id: 7,
+                    nome: 'Atadura',
+                    quantidadeAtual: 180,
+                    quantidadeMinima: 15,
+                    quantidadeIdeal: 30,
+                    categoria: 'Consumíveis'
+                },
+                {
+                    id: 8,
+                    nome: 'Álcool 70%',
+                    quantidadeAtual: 200,
+                    quantidadeMinima: 5,
+                    quantidadeIdeal: 15,
+                    categoria: 'Antissépticos'
+                }
+            ],
+            // Histórico de movimentações (simulado)
+            historicoMovimentacoes: {
+                'Seringa 10ml': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 15, saida: 8 },
+                        { data: '2025-01-04', entrada: 0, saida: 12 },
+                        { data: '2025-01-05', entrada: 20, saida: 6 },
+                        { data: '2025-01-06', entrada: 0, saida: 9 },
+                        { data: '2025-01-07', entrada: 25, saida: 7 },
+                        { data: '2025-01-08', entrada: 0, saida: 11 },
+                        { data: '2025-01-09', entrada: 18, saida: 4 }
+                    ],
+                    '30': [
+                        { data: '2024-12-11', entrada: 50, saida: 12 },
+                        { data: '2024-12-12', entrada: 0, saida: 8 },
+                        { data: '2024-12-13', entrada: 30, saida: 9 },
+                        { data: '2024-12-14', entrada: 25, saida: 11 },
+                        { data: '2024-12-15', entrada: 0, saida: 7 },
+                        { data: '2024-12-16', entrada: 40, saida: 10 },
+                        { data: '2024-12-18', entrada: 35, saida: 13 },
+                        { data: '2024-12-20', entrada: 45, saida: 11 },
+                        { data: '2025-01-02', entrada: 0, saida: 8 },
+                        { data: '2025-01-03', entrada: 30, saida: 9 }
+                    ],
+                    '90': [
+                        { data: '2024-10-01', entrada: 100, saida: 25 },
+                        { data: '2024-10-15', entrada: 80, saida: 30 },
+                        { data: '2024-11-01', entrada: 120, saida: 35 },
+                        { data: '2024-11-15', entrada: 90, saida: 28 },
+                        { data: '2024-12-01', entrada: 110, saida: 32 },
+                        { data: '2024-12-15', entrada: 95, saida: 29 },
+                        { data: '2025-01-01', entrada: 105, saida: 33 }
+                    ]
+                },
+                'Seringa 20ml': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 8, saida: 5 },
+                        { data: '2025-01-04', entrada: 0, saida: 7 },
+                        { data: '2025-01-05', entrada: 12, saida: 4 },
+                        { data: '2025-01-06', entrada: 0, saida: 6 },
+                        { data: '2025-01-07', entrada: 15, saida: 3 },
+                        { data: '2025-01-08', entrada: 0, saida: 8 },
+                        { data: '2025-01-09', entrada: 10, saida: 2 }
+                    ],
+                    '30': [
+                        { data: '2024-12-10', entrada: 25, saida: 8 },
+                        { data: '2024-12-15', entrada: 0, saida: 12 },
+                        { data: '2024-12-20', entrada: 30, saida: 9 },
+                        { data: '2024-12-25', entrada: 0, saida: 15 },
+                        { data: '2024-12-30', entrada: 35, saida: 11 },
+                        { data: '2025-01-05', entrada: 0, saida: 18 },
+                        { data: '2025-01-10', entrada: 40, saida: 7 }
+                    ],
+                    '90': [
+                        { data: '2024-10-05', entrada: 80, saida: 20 },
+                        { data: '2024-10-20', entrada: 60, saida: 25 },
+                        { data: '2024-11-05', entrada: 90, saida: 30 },
+                        { data: '2024-11-20', entrada: 70, saida: 22 },
+                        { data: '2024-12-05', entrada: 85, saida: 28 },
+                        { data: '2024-12-20', entrada: 75, saida: 24 },
+                        { data: '2025-01-05', entrada: 95, saida: 26 }
+                    ]
+                },
+                'Luva Cirúrgica': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 45, saida: 12 },
+                        { data: '2025-01-04', entrada: 0, saida: 8 },
+                        { data: '2025-01-05', entrada: 60, saida: 15 },
+                        { data: '2025-01-06', entrada: 0, saida: 10 },
+                        { data: '2025-01-07', entrada: 80, saida: 18 },
+                        { data: '2025-01-08', entrada: 0, saida: 14 },
+                        { data: '2025-01-09', entrada: 55, saida: 11 }
+                    ],
+                    '30': [
+                        { data: '2024-12-15', entrada: 120, saida: 25 },
+                        { data: '2024-12-20', entrada: 80, saida: 18 },
+                        { data: '2024-12-25', entrada: 100, saida: 22 },
+                        { data: '2024-12-30', entrada: 90, saida: 20 },
+                        { data: '2025-01-05', entrada: 110, saida: 24 }
+                    ],
+                    '90': [
+                        { data: '2024-10-10', entrada: 200, saida: 40 },
+                        { data: '2024-10-25', entrada: 150, saida: 35 },
+                        { data: '2024-11-10', entrada: 180, saida: 45 },
+                        { data: '2024-11-25', entrada: 160, saida: 38 },
+                        { data: '2024-12-10', entrada: 190, saida: 42 },
+                        { data: '2024-12-25', entrada: 170, saida: 40 },
+                        { data: '2025-01-10', entrada: 200, saida: 44 }
+                    ]
+                },
+                'Algodão': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 5, saida: 2 },
+                        { data: '2025-01-04', entrada: 0, saida: 3 },
+                        { data: '2025-01-05', entrada: 8, saida: 1 },
+                        { data: '2025-01-06', entrada: 0, saida: 4 },
+                        { data: '2025-01-07', entrada: 6, saida: 2 },
+                        { data: '2025-01-08', entrada: 0, saida: 3 },
+                        { data: '2025-01-09', entrada: 4, saida: 1 }
+                    ],
+                    '30': [
+                        { data: '2024-12-12', entrada: 15, saida: 5 },
+                        { data: '2024-12-18', entrada: 0, saida: 8 },
+                        { data: '2024-12-24', entrada: 20, saida: 6 },
+                        { data: '2024-12-30', entrada: 0, saida: 10 },
+                        { data: '2025-01-06', entrada: 18, saida: 7 },
+                        { data: '2025-01-12', entrada: 0, saida: 9 },
+                        { data: '2025-01-18', entrada: 22, saida: 5 }
+                    ],
+                    '90': [
+                        { data: '2024-10-15', entrada: 50, saida: 15 },
+                        { data: '2024-10-30', entrada: 40, saida: 18 },
+                        { data: '2024-11-15', entrada: 60, saida: 20 },
+                        { data: '2024-11-30', entrada: 45, saida: 16 },
+                        { data: '2024-12-15', entrada: 55, saida: 22 },
+                        { data: '2024-12-30', entrada: 48, saida: 19 },
+                        { data: '2025-01-15', entrada: 65, saida: 24 }
+                    ]
+                },
+                'Tubo Vacutainer': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 12, saida: 3 },
+                        { data: '2025-01-04', entrada: 0, saida: 2 },
+                        { data: '2025-01-05', entrada: 8, saida: 4 },
+                        { data: '2025-01-06', entrada: 0, saida: 3 },
+                        { data: '2025-01-07', entrada: 6, saida: 2 },
+                        { data: '2025-01-08', entrada: 0, saida: 3 },
+                        { data: '2025-01-09', entrada: 4, saida: 2 }
+                    ],
+                    '30': [
+                        { data: '2024-12-20', entrada: 25, saida: 8 },
+                        { data: '2024-12-25', entrada: 15, saida: 5 },
+                        { data: '2024-12-30', entrada: 20, saida: 6 },
+                        { data: '2025-01-05', entrada: 18, saida: 7 },
+                        { data: '2025-01-10', entrada: 22, saida: 4 }
+                    ],
+                    '90': [
+                        { data: '2024-10-20', entrada: 40, saida: 12 },
+                        { data: '2024-11-05', entrada: 30, saida: 10 },
+                        { data: '2024-11-20', entrada: 35, saida: 14 },
+                        { data: '2024-12-05', entrada: 25, saida: 8 },
+                        { data: '2024-12-20', entrada: 38, saida: 15 },
+                        { data: '2025-01-05', entrada: 28, saida: 9 },
+                        { data: '2025-01-20', entrada: 42, saida: 16 }
+                    ]
+                },
+                'Gaze': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 3, saida: 1 },
+                        { data: '2025-01-04', entrada: 0, saida: 2 },
+                        { data: '2025-01-05', entrada: 5, saida: 1 },
+                        { data: '2025-01-06', entrada: 0, saida: 3 },
+                        { data: '2025-01-07', entrada: 4, saida: 1 },
+                        { data: '2025-01-08', entrada: 0, saida: 2 },
+                        { data: '2025-01-09', entrada: 3, saida: 1 }
+                    ],
+                    '30': [
+                        { data: '2024-12-14', entrada: 10, saida: 3 },
+                        { data: '2024-12-21', entrada: 0, saida: 5 },
+                        { data: '2024-12-28', entrada: 12, saida: 4 },
+                        { data: '2025-01-04', entrada: 0, saida: 6 },
+                        { data: '2025-01-11', entrada: 15, saida: 3 },
+                        { data: '2025-01-18', entrada: 0, saida: 7 },
+                        { data: '2025-01-25', entrada: 18, saida: 4 }
+                    ],
+                    '90': [
+                        { data: '2024-10-25', entrada: 30, saida: 8 },
+                        { data: '2024-11-10', entrada: 25, saida: 10 },
+                        { data: '2024-11-25', entrada: 35, saida: 9 },
+                        { data: '2024-12-10', entrada: 28, saida: 12 },
+                        { data: '2024-12-25', entrada: 40, saida: 11 },
+                        { data: '2025-01-10', entrada: 32, saida: 13 },
+                        { data: '2025-01-25', entrada: 45, saida: 10 }
+                    ]
+                },
+                'Atadura': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 2, saida: 1 },
+                        { data: '2025-01-04', entrada: 0, saida: 2 },
+                        { data: '2025-01-05', entrada: 3, saida: 1 },
+                        { data: '2025-01-06', entrada: 0, saida: 1 },
+                        { data: '2025-01-07', entrada: 2, saida: 1 },
+                        { data: '2025-01-08', entrada: 0, saida: 2 },
+                        { data: '2025-01-09', entrada: 1, saida: 1 }
+                    ],
+                    '30': [
+                        { data: '2024-12-16', entrada: 8, saida: 2 },
+                        { data: '2024-12-23', entrada: 0, saida: 3 },
+                        { data: '2024-12-30', entrada: 10, saida: 2 },
+                        { data: '2025-01-06', entrada: 0, saida: 4 },
+                        { data: '2025-01-13', entrada: 12, saida: 2 },
+                        { data: '2025-01-20', entrada: 0, saida: 3 },
+                        { data: '2025-01-27', entrada: 15, saida: 2 }
+                    ],
+                    '90': [
+                        { data: '2024-10-30', entrada: 25, saida: 6 },
+                        { data: '2024-11-15', entrada: 20, saida: 8 },
+                        { data: '2024-11-30', entrada: 30, saida: 7 },
+                        { data: '2024-12-15', entrada: 22, saida: 9 },
+                        { data: '2024-12-30', entrada: 35, saida: 8 },
+                        { data: '2025-01-15', entrada: 28, saida: 10 },
+                        { data: '2025-01-30', entrada: 40, saida: 9 }
+                    ]
+                },
+                'Álcool 70%': {
+                    '7': [
+                        { data: '2025-01-03', entrada: 1, saida: 1 },
+                        { data: '2025-01-04', entrada: 0, saida: 1 },
+                        { data: '2025-01-05', entrada: 2, saida: 1 },
+                        { data: '2025-01-06', entrada: 0, saida: 1 },
+                        { data: '2025-01-07', entrada: 1, saida: 1 },
+                        { data: '2025-01-08', entrada: 0, saida: 1 },
+                        { data: '2025-01-09', entrada: 1, saida: 1 }
+                    ],
+                    '30': [
+                        { data: '2024-12-18', entrada: 5, saida: 2 },
+                        { data: '2024-12-25', entrada: 0, saida: 3 },
+                        { data: '2025-01-01', entrada: 6, saida: 2 },
+                        { data: '2025-01-08', entrada: 0, saida: 2 },
+                        { data: '2025-01-15', entrada: 7, saida: 2 },
+                        { data: '2025-01-22', entrada: 0, saida: 3 },
+                        { data: '2025-01-29', entrada: 8, saida: 2 }
+                    ],
+                    '90': [
+                        { data: '2024-11-05', entrada: 15, saida: 4 },
+                        { data: '2024-11-20', entrada: 12, saida: 5 },
+                        { data: '2024-12-05', entrada: 18, saida: 4 },
+                        { data: '2024-12-20', entrada: 14, saida: 6 },
+                        { data: '2025-01-05', entrada: 20, saida: 5 },
+                        { data: '2025-01-20', entrada: 16, saida: 6 },
+                        { data: '2025-02-05', entrada: 22, saida: 5 }
+                    ]
+                }
+            }
+        };
+
+        let donutChartInstance = null;
+        let topMaterialsChartInstance = null;
+        let movementChartInstance = null;
+
+        // Determinar status do estoque
+        function getStatusEstoque(item) {
+            if (item.quantidadeAtual <= item.quantidadeMinima) {
+                return 'critical';
+            } else if (item.quantidadeAtual < item.quantidadeIdeal) {
+                return 'low';
+            } else {
+                return 'ok';
+            }
+        }
+
+        // Atualizar KPIs
+        function atualizarKPIs() {
+            const totalMateriais = estoqueData.materiais.length;
+            const itensCriticos = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'critical').length;
+            const itensBaixos = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'low').length;
+            const itensNormais = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'ok').length;
+
+            document.getElementById('totalMateriais').textContent = totalMateriais;
+            document.getElementById('itensCriticos').textContent = itensCriticos;
+            document.getElementById('itensBaixos').textContent = itensBaixos;
+            document.getElementById('itensNormais').textContent = itensNormais;
+        }
+
+        // Criar gráfico de donut
+        function criarDonutChart() {
+            const ctx = document.getElementById('donutChart').getContext('2d');
+            
+            if (donutChartInstance) {
+                donutChartInstance.destroy();
+            }
+
+            const critical = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'critical').length;
+            const low = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'low').length;
+            const ok = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'ok').length;
+
+            donutChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Crítico', 'Baixo', 'Normal'],
+                    datasets: [{
+                        data: [critical, low, ok],
+                        backgroundColor: ['#dc3545', '#ffc107', '#28a745'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Criar gráfico de barras (top materiais)
+        function criarTopMaterialsChart() {
+            const ctx = document.getElementById('topMaterialsChart').getContext('2d');
+            
+            if (topMaterialsChartInstance) {
+                topMaterialsChartInstance.destroy();
+            }
+
+            // Ordenar materiais por quantidade atual e pegar top 5
+            const topMateriais = [...estoqueData.materiais]
+                .sort((a, b) => b.quantidadeAtual - a.quantidadeAtual)
+                .slice(0, 5);
+
+            const labels = topMateriais.map(item => item.nome.length > 10 ? 
+                item.nome.substring(0, 10) : item.nome);
+
+            // Criar gradiente azul para amarelo
+            const cores = [
+                '#020381', // Azul mais escuro para maior quantidade
+                '#3366ff', // Azul médio
+                '#6699ff', // Azul claro
+                '#99ccff', // Azul bem claro
+                '#ffcc66'  // Amarelo para menor quantidade
+            ];
+
+            topMaterialsChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Quantidade',
+                        data: topMateriais.map(item => item.quantidadeAtual),
+                        backgroundColor: cores.slice(0, topMateriais.length),
+                        borderColor: ['#020380', '#3366ee', '#6699ee', '#99ccee', '#ffcc55'].slice(0, topMateriais.length),
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Criar gráfico de movimentação
+        function criarMovementChart(material, periodo) {
+            const ctx = document.getElementById('movementChart').getContext('2d');
+            
+            if (movementChartInstance) {
+                movementChartInstance.destroy();
+            }
+
+            const dados = (estoqueData.historicoMovimentacoes[material] && 
+                         estoqueData.historicoMovimentacoes[material][periodo]) || [];
+
+            const labels = dados.map(d => new Date(d.data).toLocaleDateString('pt-BR'));
+            const entradas = dados.map(d => d.entrada);
+            const saidas = dados.map(d => d.saida);
+
+            movementChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Entradas',
+                        data: entradas,
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Saídas',
+                        data: saidas,
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Quantidade'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Data'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Preencher dropdown de materiais
+        function preencherDropdownMateriais() {
+            const select = document.getElementById('materialSelect');
+            select.innerHTML = estoqueData.materiais.map(item => 
+                '<option value="' + item.nome + '">' + item.nome + '</option>'
+            ).join('');
+        }
+
+        // Renderizar tabela de alertas
+        function renderizarAlertas() {
+            const tbody = document.getElementById('alertasTable');
+            const alertas = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'critical');
+            
+            if (alertas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success">Nenhum item em situação crítica!</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = alertas.map(item => {
+                return '<tr class="table-danger">' +
+                    '<td><strong>' + item.nome + '</strong></td>' +
+                    '<td>' + item.quantidadeAtual + '</td>' +
+                    '<td>' + item.quantidadeMinima + '</td>' +
+                    '<td><span class="badge bg-danger">Crítico</span></td>' +
+                    '<td>' +
+                        '<button class="btn btn-sm btn-primary" onclick="window.location.href=\'gestao.html\'">' +
+                            '<i class="fas fa-external-link-alt me-1"></i>Gerir Estoque' +
+                        '</button>' +
+                    '</td>' +
+                '</tr>';
+            }).join('');
+        }
+
+        // Event listeners
+        document.getElementById('materialSelect').addEventListener('change', function() {
+            const material = this.value;
+            const periodo = document.getElementById('periodSelect').value;
+            if (material) {
+                criarMovementChart(material, periodo);
+            }
+        });
+
+        document.getElementById('periodSelect').addEventListener('change', function() {
+            const material = document.getElementById('materialSelect').value;
+            const periodo = this.value;
+            if (material) {
+                criarMovementChart(material, periodo);
+            }
+        });
+
+        // Gerar relatório de mudanças
+        function gerarRelatorio() {
+            const periodo = document.getElementById('periodoRelatorio').value;
+            const dataAtual = new Date();
+            const dataInicio = new Date(dataAtual.getTime() - (periodo * 24 * 60 * 60 * 1000));
+            
+            let relatorio = '';
+            relatorio += '='.repeat(60) + '\n';
+            relatorio += 'RELATÓRIO DE MUDANÇAS NO ESTOQUE\n';
+            relatorio += 'SUPPLY VISIBILITY\n';
+            relatorio += '='.repeat(60) + '\n\n';
+            relatorio += `Período: ${dataInicio.toLocaleDateString('pt-BR')} até ${dataAtual.toLocaleDateString('pt-BR')}\n`;
+            relatorio += `Dias analisados: ${periodo} dias\n`;
+            relatorio += `Data de geração: ${dataAtual.toLocaleString('pt-BR')}\n\n`;
+            
+            relatorio += '-'.repeat(60) + '\n';
+            relatorio += 'RESUMO GERAL\n';
+            relatorio += '-'.repeat(60) + '\n';
+            
+            // Estatísticas gerais
+            const totalMateriais = estoqueData.materiais.length;
+            const itensCriticos = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'critical').length;
+            const itensBaixos = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'low').length;
+            const itensNormais = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'ok').length;
+            
+            relatorio += `Total de materiais: ${totalMateriais}\n`;
+            relatorio += `Itens em situação crítica: ${itensCriticos}\n`;
+            relatorio += `Itens com estoque baixo: ${itensBaixos}\n`;
+            relatorio += `Itens com estoque normal: ${itensNormais}\n\n`;
+            
+            relatorio += '-'.repeat(60) + '\n';
+            relatorio += 'MOVIMENTAÇÕES POR MATERIAL\n';
+            relatorio += '-'.repeat(60) + '\n\n';
+            
+            // Detalhes por material
+            estoqueData.materiais.forEach(material => {
+                relatorio += `MATERIAL: ${material.nome}\n`;
+                relatorio += `Categoria: ${material.categoria}\n`;
+                relatorio += `Quantidade atual: ${material.quantidadeAtual}\n`;
+                relatorio += `Mínimo crítico: ${material.quantidadeMinima}\n`;
+                relatorio += `Quantidade ideal: ${material.quantidadeIdeal}\n`;
+                relatorio += `Status: ${getStatusEstoque(material).toUpperCase()}\n`;
+                
+                // Movimentações do período
+                const movimentacoes = estoqueData.historicoMovimentacoes[material.nome];
+                if (movimentacoes && movimentacoes[periodo]) {
+                    relatorio += `\nMovimentações (últimos ${periodo} dias):\n`;
+                    movimentacoes[periodo].forEach(mov => {
+                        const data = new Date(mov.data).toLocaleDateString('pt-BR');
+                        relatorio += `  ${data}: +${mov.entrada} (entrada) / -${mov.saida} (saída)\n`;
+                    });
+                } else {
+                    relatorio += `\nNenhuma movimentação registrada nos últimos ${periodo} dias.\n`;
+                }
+                
+                relatorio += '\n' + '-'.repeat(40) + '\n\n';
+            });
+            
+            relatorio += '-'.repeat(60) + '\n';
+            relatorio += 'ALERTAS CRÍTICOS\n';
+            relatorio += '-'.repeat(60) + '\n';
+            
+            const alertas = estoqueData.materiais.filter(item => getStatusEstoque(item) === 'critical');
+            if (alertas.length > 0) {
+                alertas.forEach(item => {
+                    relatorio += `⚠️ ${item.nome}: ${item.quantidadeAtual} unidades (mínimo: ${item.quantidadeMinima})\n`;
+                });
+            } else {
+                relatorio += 'Nenhum item em situação crítica.\n';
+            }
+            
+            relatorio += '\n' + '='.repeat(60) + '\n';
+            relatorio += 'FIM DO RELATÓRIO\n';
+            relatorio += '='.repeat(60) + '\n';
+            
+            // Criar e baixar arquivo
+            const blob = new Blob([relatorio], { type: 'text/plain;charset=utf-8' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `relatorio_estoque_${periodo}dias_${dataAtual.toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            
+            // Mostrar confirmação
+            alert(`Relatório gerado com sucesso!\nPeríodo: ${periodo} dias\nArquivo: relatorio_estoque_${periodo}dias_${dataAtual.toISOString().split('T')[0]}.txt`);
+        }
+        
+        // Função para atualizar dados do dashboard
+        function atualizarDadosDashboard() {
+            atualizarKPIs();
+            criarDonutChart();
+            criarTopMaterialsChart();
+            renderizarAlertas();
+            
+            alert('Dados atualizados com sucesso!');
+        }
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Limpar localStorage para garantir dados corretos
+            localStorage.removeItem('supplyVisibilityEstoque');
+            
+            atualizarKPIs();
+            criarDonutChart();
+            criarTopMaterialsChart();
+            preencherDropdownMateriais();
+            renderizarAlertas();
+        });
+    </script>
+</body>
+</html>
+
+<details>
+<summary><markdown>Agora vou corrigir os pequenos erros de sintaxe que sobraram:</markdown></summary>
+
+- Navbar: `<a class='nav-link...` → `<a class="nav-link...` (aspas simples → duplas)
+- Legenda: `<i class="fas fa-minus...` → `<i class="fas fa-minus...` (apostrofe → normal)
+- Data (#2024): `#2024-12-13...` → `2024-12-13...`
+- Data (ponto): `{ .data: '2025-01-05'...` → `{ data: '2025-01-05'...`
+- JS (textContent): `.textContent` → `.textContent` (sem pontos extras)
+- JS (options): `.responsive: true` → `responsive: true` (sem ponto)
+</details>
